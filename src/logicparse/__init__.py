@@ -1,23 +1,46 @@
 import _io
 import os
 
-class Chunk:
+class Reader: # TODO: make this inherit _io.BufferedReader or some shit
+    def __init__(self, rawReader: _io.BufferedReader) -> None:
+        self._rawReader = rawReader
+    
+    # fixed sizes
+    def readU8(self) -> int:
+        return int.from_bytes(self._rawReader.read(1), byteorder="little")
+    
+    def readU16(self) -> int:
+        return int.from_bytes(self._rawReader.read(2), byteorder="little")
+    
+    def readU32(self) -> int:
+        return int.from_bytes(self._rawReader.read(4), byteorder="little")
+    
+    def readU64(self) -> int:
+        return int.from_bytes(self._rawReader.read(8), byteorder="little")
+    
+
+    def read(self, size: int):
+        return self._rawReader.read(size)
+    
+
+    def tell(self) -> int:
+        return self._rawReader.tell()
+    
+    def close(self) -> None:
+        self._rawReader.close()
+
+    def fileno(self) -> int:
+        return self._rawReader.fileno()
+
+
+class CSongArchiver:
     def __init__(self, parent: Project) -> None:
+        self.parent = parent
         self._reader = parent._reader
 
-        self.type = self._reader.read(4).decode()[::-1] # flip the type
-        self._reader.read(2) # some u16
-        self._reader.read(4) # some u32
-        self.chunkId = int.from_bytes(self._reader.read(4)) # idk if this is something
-        self._reader.read(4) # some u32
-        self._reader.read(4) # some u32
-        self._reader.read(6) # six bytes that are always the same
-        self.chunkLen = int.from_bytes(self._reader.read(8), byteorder="little")
-        self._handleChunkData()
+    def startArchive(self):
+        self.magic = self._reader.read(4)
 
-    def _handleChunkData(self):
-        # here will be the chunk specific logic
-        self.rawData = self._reader.read(self.chunkLen) # for now it just reads the entire chunk
 class Project:
     def __init__(self, projPath: str) -> None:
         if os.path.basename(projPath) == "ProjectData":
@@ -28,13 +51,10 @@ class Project:
             raise Exception("tf you doing with the projPath bruv") # TODO: make an Exception class for this
         
     def __enter__(self):
-        self._reader = open(self.projPath, "rb")
+        self._reader = Reader(open(self.projPath, "rb"))
+        songArchive = CSongArchiver(self)
+        songArchive.startArchive()
 
-        self._header = self._reader.read(24)
-
-        self.chunks = []
-        while self._reader.tell() < os.fstat(self._reader.fileno()).st_size: # repeat till eof
-            self.chunks.append(Chunk(self))
         return self
 
     def __exit__(self, exc_type, exc, tb):
