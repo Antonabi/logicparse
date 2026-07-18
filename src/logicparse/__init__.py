@@ -1,5 +1,5 @@
 import _io
-from rich import print
+import os
 
 class Chunk:
     def __init__(self, parent: Project) -> None:
@@ -12,17 +12,30 @@ class Chunk:
         self._reader.read(4) # some u32
         self._reader.read(4) # some u32
         self._reader.read(6) # six bytes that are always the same
-        chunkLen = int.from_bytes(self._reader.read(8), byteorder="little")
+        self.chunkLen = int.from_bytes(self._reader.read(8), byteorder="little")
+        self._handleChunkData()
 
-    def _handleChunks(self):
+    def _handleChunkData(self):
         # here will be the chunk specific logic
-        pass
+        self.rawData = self._reader.read(self.chunkLen) # for now it just reads the entire chunk
 class Project:
-    def __init__(self, projReader: _io.BufferedReader) -> None:
-        self._reader = projReader
+    def __init__(self, projPath: str) -> None:
+        if os.path.basename(projPath) == "ProjectData":
+            self.projPath = projPath
+        elif os.path.basename(projPath).endswith(".logicx"):
+            self.projPath = f"{projPath}/Alternatives/000/ProjectData" # idk if its always at /Alternatives/000 but I havent seen it in any other way
+        else:
+            raise Exception("tf you doing with the projPath bruv") # TODO: make an Exception class for this
+        
+    def __enter__(self):
+        self._reader = open(self.projPath, "rb")
 
         self._header = self._reader.read(24)
 
-        print(self._header)
         self.chunks = []
-        Chunk(self)
+        while self._reader.tell() < os.fstat(self._reader.fileno()).st_size: # repeat till eof
+            self.chunks.append(Chunk(self))
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        self._reader.close()
