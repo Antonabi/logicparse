@@ -1,3 +1,5 @@
+from . import chunks
+
 import _io
 import os
 
@@ -33,14 +35,27 @@ class Reader: # TODO: make this inherit _io.BufferedReader or some shit
         return self._rawReader.fileno()
 
 
-class CSongArchiver:
-    def __init__(self, parent: Project) -> None:
-        self.parent = parent
-        self._reader = parent._reader
+class Header:
+    def __init__(self, project: Project) -> None:
+        self._project = project
+        self._reader = project._reader
 
-    def startArchive(self):
+        self._project._chunkDepth = 0
+
+        # bool CSongArchiver::StartArchive(CArchiveMetaData &, int)
         self.magic = self._reader.read(4)
-
+        if self.magic != b"#G\xc0\xab": # in the original code its checking if "someRef?->mode? != 1 || magicBuffer == L'\xabc04723'" but its always called with mode=1, so that should never run but it does, so idk whats whith that and I also dont know why its checking against that weird flipped magic
+            raise Exception("Invalid magic.")
+        self.songVersion = self._reader.readU16()
+        self.mFileVersion = self._reader.readU16()
+        
+        # void CArchiveMetaData::serialize(CSongArchiver &)
+        self.mSize = self._reader.readU32()
+        self.mVersion = self._reader.readU16()
+        self.mPointerSize = self._reader.readU16()
+        
+        # bool CSongArchiver::StartArchive(CArchiveMetaData &, int)
+        self.mCompleteSize = self._reader.readU64()
 class Project:
     def __init__(self, projPath: str) -> None:
         if os.path.basename(projPath) == "ProjectData":
@@ -52,8 +67,12 @@ class Project:
         
     def __enter__(self):
         self._reader = Reader(open(self.projPath, "rb"))
-        songArchive = CSongArchiver(self)
-        songArchive.startArchive()
+        
+        self._chunkDepth = 0
+        self._mode = 1 # is 1 when its read, 0 when written and 2 when something else is that idk of
+
+        self.header = Header(self)
+        self.chunks = [chunks.Chunk(self)]
 
         return self
 
