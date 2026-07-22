@@ -72,7 +72,12 @@ class Project:
         self._mode = 1 # is 1 when its read, 0 when written and 2 when something else is that idk of
 
         self.header = Header(self)
-        self.chunks = [chunks.Chunk(self)]
+        self.songChunk = chunks.Chunk(self) # the song chunk is parsed in a seperate call in the original code
+        
+        self.chunks: list[chunks.Chunk] = []
+        
+        #while self._reader.tell() < os.fstat(self._reader.fileno()).st_size: # repeat till eof
+        #    self.chunks.append(chunks.Chunk(self))
 
         return self
 
