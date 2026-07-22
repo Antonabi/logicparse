@@ -1,27 +1,58 @@
-from . import chunks
+from . import chunk
 
 import _io
 import os
 
 class Reader: # TODO: make this inherit _io.BufferedReader or some shit
+    """
+    Basically just `_io.BufferedReader` with extra functionality.
+    """
     def __init__(self, rawReader: _io.BufferedReader) -> None:
         self._rawReader = rawReader
     
     # fixed sizes
     def readU8(self) -> int:
+        """Reads an unsigned 8-Bit integer.
+
+        Returns:
+            int: The read integer.
+        """
         return int.from_bytes(self._rawReader.read(1), byteorder="little")
     
     def readU16(self) -> int:
+        """Reads an unsigned 16-Bit integer.
+        
+        Returns:
+            int: The read integer.
+        """
         return int.from_bytes(self._rawReader.read(2), byteorder="little")
     
     def readU32(self) -> int:
+        """Reads an unsigned 32-Bit integer.
+                
+        Returns:
+            int: The read integer.
+        """
         return int.from_bytes(self._rawReader.read(4), byteorder="little")
     
     def readU64(self) -> int:
+        """Reads an unsigned 64-Bit integer.
+                        
+        Returns:
+            int: The read integer.
+        """
         return int.from_bytes(self._rawReader.read(8), byteorder="little")
     
 
-    def read(self, size: int):
+    def read(self, size: int) -> bytes:
+        """Reads an arbitrary amount of data. Basically just `_io.BufferedReader.read`.
+
+        Args:
+            size (int): Size in bytes.
+
+        Returns:
+            bytes: The read bytes.
+        """
         return self._rawReader.read(size)
     
 
@@ -36,6 +67,9 @@ class Reader: # TODO: make this inherit _io.BufferedReader or some shit
 
 
 class Header:
+    """
+    The file header.
+    """
     def __init__(self, project: Project) -> None:
         self._project = project
         self._reader = project._reader
@@ -57,6 +91,9 @@ class Header:
         # bool CSongArchiver::StartArchive(CArchiveMetaData &, int)
         self.mCompleteSize = self._reader.readU64()
 class Project:
+    """
+    The logic project.
+    """
     def __init__(self, projPath: str) -> None:
         if os.path.basename(projPath) == "ProjectData":
             self.projPath = projPath
@@ -72,12 +109,12 @@ class Project:
         self._mode = 1 # is 1 when its read, 0 when written and 2 when something else is that idk of
 
         self.header = Header(self)
-        self.songChunk = chunks.Chunk(self) # the song chunk is parsed in a seperate call in the original code
+        self.songChunk = chunk.Chunk(self) # the song chunk is parsed in a seperate call in the original code
         
-        self.chunks: list[chunks.Chunk] = []
+        self.chunks: list[chunk.Chunk] = []
         
-        #while self._reader.tell() < os.fstat(self._reader.fileno()).st_size: # repeat till eof
-        #    self.chunks.append(chunks.Chunk(self))
+        while self._reader.tell() < os.fstat(self._reader.fileno()).st_size: # repeat till eof
+            self.chunks.append(chunk.Chunk(self))
 
         return self
 
