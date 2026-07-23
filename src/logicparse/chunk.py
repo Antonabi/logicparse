@@ -34,7 +34,12 @@ class Chunk:
             self.mVersion: int = self._reader.readU16()
         self.mChunkDataSize: int = self._reader.readU64()
 
+        chunkStart = self._reader.tell()
+
         if CHUNK_IDENT_MAP.get(self.ident):
             self.data = CHUNK_IDENT_MAP[self.ident](self)
         else:
             self.data = UnsupportedChunkData(self)
+
+        if self._reader.tell() != chunkStart + self.mChunkDataSize:
+            raise Exception(f"{self.ident} chunk didnt read data correctly. offset: {self._reader.tell()-(chunkStart + self.mChunkDataSize)}")

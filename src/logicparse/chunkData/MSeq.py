@@ -77,7 +77,11 @@ class MSeqChunkData:
         self.qElasticPitch = {
             "parqua": self._reader.readU16()
         }
-
-        self.mDummyVersionTest = self._reader.readU32()
-        self.mRegionHarmoniesSeqIDForOwnMSeq = self._reader.readU32()
-        self.sflags4 = self._reader.readU8()
+        if self._chunk.chunkVersion < 2: # sorry for the weird logic here, I copied this straight from ghidra to make sure it works
+            self.mDummyVersionTest = 0
+        else:
+            self.mDummyVersionTest = self._reader.readU32()
+            if 2 < self._chunk.chunkVersion:
+                self.mRegionHarmoniesSeqIDForOwnMSeq = self._reader.readU32()
+                if 3 < self._chunk.chunkVersion:
+                    self.sflags4 = self._reader.readU8()

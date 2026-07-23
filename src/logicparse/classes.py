@@ -366,6 +366,7 @@ class CLgString:
 
         # void CLgString::serialize(CSongArchiver &, int)
         self.len = self._reader.readU16()
+        self.len = self.len + self.len % 2 # round up to the next multiple of two
         self.m_string: str = self._reader.read(self.len).decode()
 
     def __repr__(self) -> str:
