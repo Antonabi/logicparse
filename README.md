@@ -2,12 +2,13 @@
 
 A parser for Logic Pro X's files.
 
-For now it can only parse the `Song` chunk and I dont even know how reliable, but it does it.
+For now it can only parse the `Song` and the `MSeq` chunks and I dont even know how reliable, but it does it.
 I made this because I started to look at logics parsing logic with ghidra and actually found that basically everything was named (although it wasnt that easy), so I made a little frida script which hooks the functions that are called called while parsing that automatically creates parsing code for me. (while also looking at the decompiled code)  
 
 Also big thanks to fastfourier666s [cigol](https://gitlab.com/fastfourier666/cigol) for being very helpful at the start (even though everything in this repo is by me).  
 
-Also dont expect it to work at all, this thing is very buggy but feel free to me tell what broke so I can make the parser better (:
+Also dont expect it to work at all, this thing is very buggy but feel free to me tell what broke so I can make the parser better (:  
+(And this library has a very weird structure, Im planning to change that in the future but this works for now)
 
 ## Installation
 

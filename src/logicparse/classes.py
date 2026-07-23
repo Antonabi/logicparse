@@ -312,12 +312,13 @@ class ReadObjectUuid:
         self._reader = parent._reader
         self._project = parent._project
 
+        # void CSong::SerializeReadObjectUuids(CSongArchiver &, TSongObjAttrMap *)
         self.g = self._reader.readU32()
         self.seqID = self._reader.readU32()
         self.uuid = uuid.UUID(bytes=self._reader.read(16))
 
     def __repr__(self) -> str:
-        return f"<ReadObjectUuid with g: {self.g}; seqID: {self.seqID}; uuid: {self.uuid}>"
+        return f"<ReadObjectUuid with g: {self.g};seqID: {self.seqID}; modDate: {self.uuid}>"
 
 class ReadObjectModDate:
     def __init__(self, parent) -> None:
@@ -325,9 +326,47 @@ class ReadObjectModDate:
         self._reader = parent._reader
         self._project = parent._project
 
+        # void CSong::SerializeReadObjectModDates(CSongArchiver &, TSongObjAttrMap *)
         self.g = self._reader.readU32()
         self.seqID = self._reader.readU32()
         self.modDate = self._reader.readU64()
 
     def __repr__(self) -> str:
         return f"<ReadObjectModDate with g: {self.g}; seqID: {self.seqID}; modDate: {self.modDate}>"
+
+class CSongObjectHeader:
+    def __init__(self, parent) -> None:
+        self._parent = parent
+        self._reader = parent._reader
+        self._project = parent._project
+
+        self.wSize = self._reader.readU16()
+        self.lTypeFlags = self._reader.readU16()
+        self.lSize = self._reader.readU32()
+        self.externDataUID = self._reader.readU32()
+        self.lSize2 = self._reader.readU32()
+
+    def __repr__(self) -> str:
+        return f"""
+<CSongObjectHeader with 
+    wSize: {self.wSize};
+    lTypeFlags: {self.lTypeFlags}; 
+    lSize: {self.lSize};
+    externDataUID: {self.externDataUID};
+    lSize2: {self.lSize2}
+>"""
+
+class CLgString:
+    def __init__(self, parent) -> None:
+        self._parent = parent
+        self._reader = parent._reader
+        self._project = parent._project
+
+        # Here Im pretty sure that the parsing logic is way more complicated, so this probably wont hold up
+
+        # void CLgString::serialize(CSongArchiver &, int)
+        self.len = self._reader.readU16()
+        self.m_string: str = self._reader.read(self.len).decode()
+
+    def __repr__(self) -> str:
+        return f"<CLgString '{self.m_string}' of len {self.len}>"

@@ -5,7 +5,8 @@ from .chunkData import *
 
 
 CHUNK_IDENT_MAP = {
-    "Song": SongChunkData
+    "Song": SongChunkData,
+    "MSeq": MSeqChunkData
 }
 
 class Chunk:
