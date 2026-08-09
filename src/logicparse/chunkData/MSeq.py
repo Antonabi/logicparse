@@ -1,87 +1,75 @@
 from rich import print
+from construct import Struct, Int8ul, Int16ul, Int32ul, Int64ul, If
 
-from ..classes import *
+from ..structs import *
 
-class MSeqChunkData:
-    """
-    The chunk data of a `MSeq` chunk.
-    """
-    def __init__(self, chunk) -> None:
-        self._project = chunk._project
-        self._reader = self._project._reader
-        self._chunk = chunk
+"""
+The struct for the chunk data of a `MSeq` chunk.
+"""
+MSeqChunkDataStruct = Struct(
+    "songObjectHeader" / CSongObjectHeaderStruct,
+    "name" / CLgStringStruct, # I named this field
 
-        self.songObjectHeader = CSongObjectHeader(self)
-        self.maybeName = CLgString(self) # my name
+    # void CMSeqData::Serialize(CSongArchiver &, int, TStatus, TEvsID)
+    "theLeftCornerOffset" / Int64ul,
+    "theFlagsAndColor" / Int16ul,
+    "sTrackCnt" / Int16ul,
+    "scoreCntL9" / Int16ul,
+    "noteRangeLow" / Int8ul,
+    "noteRange" / Int8ul,
+    "sflags3" / Int8ul,
+    Padding(1), # unused
+    "numColumns" / Int16ul,
+    Padding(32), # unused
+    "groupFlags" / Int32ul,
+    "theLength" / Int64ul,
+    "signat" / Int32ul,
+    "theSeqType" / Int16ul,
+    "scoreflags" / Int8ul,
+    "scoreglobal" / Int8ul,
 
-        # void CMSeqData::Serialize(CSongArchiver &, int, TStatus, TEvsID)
-        self.theLeftCornerOffset = self._reader.readU64()
-        self.theFlagsAndColor = self._reader.readU16()
-        self.sTrackCnt = self._reader.readU16()
-        self.scoreCntL9 = self._reader.readU16()
-        self.noteRangeLow = self._reader.readU8()
-        self.noteRange = self._reader.readU8()
-        self.sflags3 = self._reader.readU8()
-        self._reader.read(1) # unused
-        self.numColumns = self._reader.readU16()
-        self._reader.read(32) # unused
-        self.groupFlags = self._reader.readU32()
-        self.theLength = self._reader.readU64()
-        self.signat = self._reader.readU32()
-        self.theSeqType = self._reader.readU16()
-        self.scoreflags = self._reader.readU8()
-        self.scoreglobal = self._reader.readU8()
+    "SEQPARS" / SEQPARSStruct,
 
-        self.SEQPARS = SEQPARS(self)
+    "MEGAPARS" / MEGAPARSStruct,
 
-        # void MEGAPARS::serialize(CSongArchiver &, int)
-        self.smegamb3 = self._reader.readU8()
-        self.smegasub = self._reader.readU8()
-        self.smegacha = self._reader.readU8()
-        self.smega = self._reader.readU8()
+    "theAlias" / Int32ul,
+    "recordingNr" / Int32ul,
 
-        # void CMSeqData::Serialize(CSongArchiver &, int, TStatus, TEvsID)
-        self.theAlias = self._reader.readU32()
-        self.recordingNr = self._reader.readU32()
+    "MORESEQPARS" / MORESEQPARSStruct,
 
-        self.MORESEQPARS = MORESEQPARS(self)
+    "textIndex" / Int32ul,
+    "theGInstID" / Int32ul,
+    "sortIndex" / Int16ul,
+    "activeTakeOrCompBeforeRecording" / Int16ul,
+    "theMutterTrack" / Struct( # its description is 'theMutterTrack.basicType' in logics binary, so im parsing it like that
+        "basicType" / Int16ul # btw mutter means mother in german (so maybe its the master track) which would make sense since Emagic (the logic devs before apple bought it) were german and the english meaning doesnt seem to fit
+    ),
+    "theAliasCount" / Int16ul,
+    "theMotherSeqID" / Int32ul,
+    "theClockOffset" / Int64ul,
+    "ssignclockoff" / Int64ul,
+    "sactsign" / Int16ul,
+    "chaseresults" / Struct( # same here
+        "channel" / Int16ul,
+        "status" / Int16ul,
+        "lownums" / Int16ul,
+        Padding(2), # this one is parsed like a normal field but has the name '_dummy_unused_1' so im not parsing it
+        "midnums" / Int8ul,
+        "othernums" / Int8ul,
+        "sustain" / Int8ul,
+        Padding(1) # same thing here but its called 'unused'
+    ),
+    "numTakesTracksBeforeRecording" / Int16ul,
+    "theFlags2" / Int16ul, # why are there so many fields prefixed with "the"? is there a holy datatype im missing?
+    Padding(2), # unused
 
-        self.textIndex = self._reader.readU32()
-        self.theGInstID = self._reader.readU32()
-        self.sortIndex = self._reader.readU16()
-        self.activeTakeOrCompBeforeRecording = self._reader.readU16()
-        self.theMutterTrack = { # its description is 'theMutterTrack.basicType' in logics binary, so im parsing it like that, maybe I should make it a class too
-            "basicType": self._reader.readU16()
-        }
-        self.theAliasCount = self._reader.readU16()
-        self.theMotherSeqID = self._reader.readU32()
-        self.theClockOffset = self._reader.readU64()
-        self.ssignclockoff = self._reader.readU64()
-        self.sactsign = self._reader.readU16()
-        self.chaseresults = { # same here
-            "channel": self._reader.readU16(),
-            "status": self._reader.readU16(),
-            "lownums": self._reader.readU16(),
-            "_dummy_unused_1": self._reader.readU16(), # TODO: make it just skip this
-            "midnums": self._reader.readU8(),
-            "othernums": self._reader.readU8(),
-            "sustain": self._reader.readU8(),
-            "unused": self._reader.readU8() # maybe this one too
-        }
-        self.numTakesTracksBeforeRecording = self._reader.readU16()
-        self.theFlags2 = self._reader.readU16() # why are there so many fields prefixed with "the"? is there a holy datatype im missing?
-        self._reader.read(2) # unused
+    "QUAMOD" / QUAMODStruct,
 
-        self.QUAMOD = QUAMOD(self)
-
-        self.qElasticPitch = {
-            "parqua": self._reader.readU16()
-        }
-        if self._chunk.chunkVersion < 2: # sorry for the weird logic here, I copied this straight from ghidra to make sure it works
-            self.mDummyVersionTest = 0
-        else:
-            self.mDummyVersionTest = self._reader.readU32()
-            if 2 < self._chunk.chunkVersion:
-                self.mRegionHarmoniesSeqIDForOwnMSeq = self._reader.readU32()
-                if 3 < self._chunk.chunkVersion:
-                    self.sflags4 = self._reader.readU8()
+    "qElasticPitch" / Struct(
+        "parqua" / Int16ul
+    ),
+    # normally it would set mDummyVersionTest to 0 if chunkVersion > 2, but that doesnt work here
+    "mDummyVersionTest" / If(this._.chunkVersion >= 2, Int32ul),
+    "mRegionHarmoniesSeqIDForOwnMSeq" / If(this._.chunkVersion > 2, Int32ul),
+    "sflags4" / If(this._.chunkVersion > 3, Int8ul)
+)

@@ -2,7 +2,7 @@
 name = "logicparse"
 version = "0.0.1"
 authors = [
-  { name="Antonabi", email="author@example.com" },
+  { name="Antonabi" },
 ]
 description = "A library for parsing Logic Pro X ProjectData files."
 readme = "README.md"
@@ -10,4 +10,7 @@ requires-python = ">=3.9"
 classifiers = [
     "Programming Language :: Python :: 3",
     "Operating System :: OS Independent",
+]
+dependencies = [
+  "construct"
 ]

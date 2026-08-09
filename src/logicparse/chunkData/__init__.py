@@ -1,7 +1,7 @@
 """
-All the chunk data parsers.
+All the chunk data structs.
 """
-from .unsupported import UnsupportedChunkData
+from .unsupported import UnsupportedChunkDataStruct
 
-from .Song import SongChunkData
-from .MSeq import MSeqChunkData
+from .Song import SongChunkDataStruct
+from .MSeq import MSeqChunkDataStruct

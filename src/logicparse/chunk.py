@@ -1,45 +1,41 @@
 from rich import print
-import uuid
+from construct import Struct, Int16ul, Int32ul, Int64ul, Bytes, If, Switch, this, Adapter
 
 from .chunkData import *
 
+class IdentAdapter(Adapter):
+    def _decode(self, obj: bytes, context, path):
+        return obj.decode()[::-1]
 
-CHUNK_IDENT_MAP = {
-    "Song": SongChunkData,
-    "MSeq": MSeqChunkData
-}
+    def _encode(self, obj, context, path):
+        if len(obj) != 4:
+            raise OverflowError(f"Ident '{obj}' not right size (4).")
+        obj = obj[::-1].encode()
 
-class Chunk:
-    def __init__(self, project) -> None:
-        self._project = project
-        self._reader = project._reader
-        
-        self._project._chunkDepth += 1
+        return obj
 
-        # TSongObjectIdentifier CSongArchiver::StartObject(TSeqIDAndPointerGroup &)
-        self.ident: str = self._reader.read(4).decode()[::-1]
-        # in the original code it translates the chunk idents into a number (probably for an enum) but this isnt needed for this parser
-        # 2: InSt; 4: TxSt; 7: Clip; 10: Trns; 11: AuFl; 12: Styl; 14: some table; 16: Hypr; 18: CSAs; 20: Envi; 25: MSeq; 30: GenM; 32: TxSq; 34: Grid; ... (idk if these are even remotely correct)
-        self.chunkVersion: int = self._reader.readU16()
+IdentStruct = IdentAdapter(Bytes(4))
 
-        # void TSeqIDAndPointerGroup::serialize(CSongArchiver &)
-        self.pGroup: int = self._reader.readU32() # if this is bigger than 0x101 it increases a counter
-        self.seqID: int = self._reader.readU32() # this also increases the counter but idk when
-        self.subIndex: int = self._reader.readU32()
-        self.subIndex2: int = self._reader.readU32()
+ChunkStruct = Struct(
+    "ident" / IdentStruct,
+    # in the original code it translates the chunk idents into a number (probably for an enum) but this isnt needed for this parser
+    # 2: InSt; 4: TxSt; 7: Clip; 10: Trns; 11: AuFl; 12: Styl; 14: some table; 16: Hypr; 18: CSAs; 20: Envi; 25: MSeq; 30: GenM; 32: TxSq; 34: Grid; ... (idk if these are even remotely correct)
+    "chunkVersion" / Int16ul,
 
-        # void CChunkMetaData::serialize(CSongArchiver &)
-        self.mSize: int = self._reader.readU32()
-        if self.mSize != 0:
-            self.mVersion: int = self._reader.readU16()
-        self.mChunkDataSize: int = self._reader.readU64()
+    # void TSeqIDAndPointerGroup::serialize(CSongArchiver &)
+    "pGroup" / Int32ul, # if this is bigger than 0x101 it increases a counter
+    "seqID" / Int32ul, # this also increases the counter but idk when
+    "subIndex" / Int32ul,
+    "subIndex2" / Int32ul,
 
-        chunkStart = self._reader.tell()
+    # void CChunkMetaData::serialize(CSongArchiver &)
+    "mSize" / Int32ul,
 
-        if CHUNK_IDENT_MAP.get(self.ident):
-            self.data = CHUNK_IDENT_MAP[self.ident](self)
-        else:
-            self.data = UnsupportedChunkData(self)
+    "mVersion" / If(this.mSize != 0, Int16ul),
+    "mChunkDataSize" / Int64ul,
 
-        if self._reader.tell() != chunkStart + self.mChunkDataSize:
-            raise Exception(f"{self.ident} chunk didnt read data correctly. offset: {self._reader.tell()-(chunkStart + self.mChunkDataSize)}")
+    "data" / Switch(this.ident, {
+        "Song": SongChunkDataStruct,
+        "MSeq": MSeqChunkDataStruct
+    }, default=UnsupportedChunkDataStruct)
+)
